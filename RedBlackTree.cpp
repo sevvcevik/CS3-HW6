@@ -1,6 +1,8 @@
 
 #include "RedBlackTree.h"
 #include <cassert> // used in PrivateTests()
+#include <cstdlib> // for random test Prof. Novak suggested in class
+#include <ctime>
 
 using namespace std;
 
@@ -91,6 +93,10 @@ RedBlackTree& RedBlackTree::operator=(const RedBlackTree &rbt){
 
 // insert a new value into the tree
 // following video lecture's insert steps
+
+// SpeedTest results (3.7 million IDs, on my MacBook Air, 3 runs):
+// each Insert() took about 0-2 microseconds
+// many printed 0 seconds because they were faster than clock() can measure
 void RedBlackTree::Insert(int k){
  
     if(root == nullptr)
@@ -300,6 +306,258 @@ bool RedBlackTree::Contains(int k) const{
     }
     return false;
 }
+
+// Part 2
+
+// SpeedTest results (3.7 million IDs, on my MacBook Air, 3 runs):
+// each Remove() took about 1-22 microseconds, usually 4-16 microseconds.
+void RedBlackTree::Remove(int k){
+    RBTNode *d = FindNode(k);
+
+    if(d == nullptr)
+    {
+        throw invalid_argument("Remove: value not in tree " + to_string(k));
+    }
+
+    RemoveNode(d);
+    numItems--;
+}
+
+
+// BST search that returns the node itself
+// Needed because contains only returns true/false
+RBTNode* RedBlackTree::FindNode(int k) const{
+    RBTNode *curr = root;
+
+    while(curr != nullptr)
+    {
+        if(k == curr->data)
+        {
+            return curr;
+        }
+        else if (k < curr->data)
+        {
+            curr = curr->left;
+        }
+        else
+        {
+            curr = curr->right;
+        }
+    }
+    return nullptr;
+}
+
+// no children -> nullptr
+// one child -> that child
+// two children -> the in order successor the smallest node in d's right subtree
+RBTNode* RedBlackTree::GetReplacement(RBTNode *d) const{
+    if(d->left != nullptr && d->right != nullptr)
+    {
+        RBTNode *curr = d->right;
+
+        while(curr->left != nullptr)
+        {
+            curr = curr->left;
+        }
+
+        return curr;
+    }
+
+    if(d->left != nullptr)
+    {
+        return d->left;
+    }
+
+    return d->right;
+}
+
+
+RBTNode* RedBlackTree::GetSibling(RBTNode *n) const{
+    if(n->parent == nullptr)
+    {
+        return nullptr;
+    }
+
+    if(n == n->parent->left)
+    {
+        return n->parent->right;
+    }
+
+    return n->parent->left;
+}
+
+
+void RedBlackTree::RemoveNode(RBTNode *d){
+    RBTNode *r = GetReplacement(d);
+
+    // two children
+    // copy the successor's value into d
+    // then remove the successor node instead
+    if(d->left != nullptr && d->right != nullptr)
+    {
+        d->data = r->data;
+        RemoveNode(r);
+        return;
+    }
+
+    bool rIsBlack = (r == nullptr || r->color == COLOR_BLACK);
+    bool dIsBlack = (d->color == COLOR_BLACK);
+    RBTNode *parent = d->parent;
+
+    // d is a leaf
+    if(r == nullptr)
+    {
+        if(d == root)
+        {
+            root = nullptr;
+        }
+        else
+        {
+            if(rIsBlack && dIsBlack)
+            {
+                // fix the double black before unlinking d, while d is still in the tree
+                FixDoubleBlack(d);
+            }
+
+            if(d == d->parent->left)
+            {
+                d->parent->left = nullptr;
+            }
+            else
+            {
+                d->parent->right = nullptr;
+            }
+        }
+        delete d;
+        return;
+    }
+
+    // d has exactly one child
+    if(d == root)
+    {
+        root = r;
+    }
+    else if(d == parent->left)
+    {
+        parent->left = r;
+    }
+    else
+    {
+        parent->right = r;
+    }
+
+    r->parent = parent;
+    delete d;
+
+    if(rIsBlack && dIsBlack)
+    {
+        FixDoubleBlack(r);
+    }
+    else
+    {
+        r->color = COLOR_BLACK;
+    }
+}
+
+
+void RedBlackTree::FixDoubleBlack(RBTNode *x){
+    // lecture video case 1
+    if(x == root)
+    {
+        return;
+    }
+
+    RBTNode *sibling = GetSibling(x);
+    RBTNode *parent = x->parent;
+
+    if(sibling == nullptr)
+    {
+        // if no sibling to borrow from push the double black up
+        FixDoubleBlack(parent);
+        return;
+    }
+
+    // lecture video case 3
+    if(sibling->color == COLOR_RED)
+    {
+        parent->color = COLOR_RED;
+        sibling->color = COLOR_BLACK;
+
+        if(sibling == parent->right)
+        {
+            RotateLeft(parent);
+        }
+        else
+        {
+            RotateRight(parent);
+        }
+        FixDoubleBlack(x);
+        return;
+    }
+
+    // lecture video case 2
+    bool leftRed = (sibling->left != nullptr && sibling->left->color == COLOR_RED);
+    bool rightRed = (sibling->right != nullptr && sibling->right->color == COLOR_RED);
+
+    if(leftRed || rightRed)
+    {
+        // four cases (LL, LR, RR, RL)
+        if(sibling == parent->left)
+        {
+            if(leftRed)
+            {
+                // Left Left
+                // one right rotation at the parent
+                sibling->left->color = sibling->color;
+                sibling->color = parent->color;
+                RotateRight(parent);
+            }
+            else
+            {
+                // Left Right
+                // rotate the sibling left(LL), then right at the parent
+                sibling->right->color = parent->color;
+                RotateLeft(sibling);
+                RotateRight(parent);
+            }
+        }
+        else
+        {
+            if(rightRed)
+            {
+                // Right Right
+                // one left rotation at the parent
+                sibling->right->color = sibling->color;
+                sibling->color = parent->color;
+                RotateLeft(parent);
+            }
+            else
+            {
+                // Right Left
+                // rotate the sibling right(RR), then left at the parent
+                sibling->left->color = parent->color;
+                RotateRight(sibling);
+                RotateLeft(parent);
+            }
+        }
+        parent->color = COLOR_BLACK;
+    }
+
+    else
+    {
+        // sibling has only black children
+        // color the sibling red and move the double black up to the parent
+        sibling->color = COLOR_RED;
+        if(parent->color == COLOR_BLACK)
+        {
+            FixDoubleBlack(parent);
+        }
+        else
+        {
+            parent->color = COLOR_BLACK;
+        }
+    }
+}
  
  
 int RedBlackTree::GetMin() const{
@@ -490,6 +748,44 @@ void RedBlackTree::PrivateTests(){
     RedBlackTree copy = RedBlackTree(mixed);
     assert(copy.root != mixed.root);
     assert(CheckRBT(copy.root) != -1);
+
+    // Part 2
+    // Remove
+    // Prof. Novak suggested: 
+    // insert 20 random values, then remove a random one at a time until the tree is empty
+    srand(time(nullptr));
+
+    for(int trial = 0; trial < 100; trial++)
+    {
+        RedBlackTree r = RedBlackTree();
+        int values[20];
+        int count = 0;
+
+        while(count < 20)
+        {
+            int v = rand() % 100;
+
+            if(!r.Contains(v))
+            {
+                r.Insert(v);
+                values[count] = v;
+                count++;
+            }
+        }
+
+        while(count > 0)
+        {
+            int i = rand() % count;
+            r.Remove(values[i]);
+            values[i] = values[count - 1];
+            count--;
+            assert(r.root == nullptr || r.root->color == COLOR_BLACK);
+            assert(r.root == nullptr || r.root->parent == nullptr);
+            assert(CheckRBT(r.root) != -1);
+        }
+
+        assert(r.root == nullptr);
+    }
  
     cout << "PASSED!" << endl << endl;
 }
@@ -500,4 +796,6 @@ void RedBlackTree::PrivateTests(){
 // http://btechsmartclass.com/data_structures/red-black-trees.html used before writing the header and .cpp file
 // https://www.tutorialspoint.com/data_structures_algorithms/red_black_trees.htm used before writing the insert and insert fixup methods
 // https://www.geeksforgeeks.org/dsa/introduction-to-red-black-tree/
-// Video lecture (the whole video) and worksheet
+// Insert and remove video lectures (the whole videos) and worksheets
+// https://www.usna.edu/Users/cs/crabbe/SI321/current/red-black/red-black.html
+// https://medium.com/analytics-vidhya/deletion-in-red-black-rb-tree-92301e1474ea 

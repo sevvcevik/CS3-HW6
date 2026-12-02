@@ -9,7 +9,7 @@ using namespace std;
 
 #define COLOR_RED 0
 #define COLOR_BLACK 1
-#define COLOR_DOUBLE_BLACK 2  //  will be used in the remove algorithm(s) only. (Part 2)
+#define COLOR_DOUBLE_BLACK 2 // used in the remove algorithm(s) only. (Part 2)
 
 
 struct RBTNode {
@@ -20,6 +20,7 @@ struct RBTNode {
     RBTNode *parent = nullptr; 
     // not in the lecture's struct
     // added to make methods easier to write
+    // we can walk up to the parent grandparent uncle etc.
 };
 
 
@@ -33,6 +34,9 @@ public:
 
     void Insert(int k);
     bool Contains(int k) const;
+
+    // Part 2
+    void Remove(int k);
 
     int GetMin() const;
     int GetMax() const;
@@ -72,6 +76,13 @@ private:
     // recursively deletes a subtree 
     // used by the destructor
     void DeleteSubtree(RBTNode *n);
+
+    // remove helpers
+    RBTNode* FindNode(int k) const;
+    RBTNode* GetReplacement(RBTNode *d) const;
+    RBTNode* GetSibling(RBTNode *n) const;
+    void RemoveNode(RBTNode *d);
+    void FixDoubleBlack(RBTNode *x);
 };
 
 #endif

@@ -2,6 +2,8 @@
 #include <iostream>
 #include <cassert>
 #include <random>
+#include <cstdlib>
+#include <ctime>
 #include "RedBlackTree.h"
 
 using namespace std;
@@ -435,6 +437,306 @@ void TestPrivate(){
 }
 
 
+// Part 2 Tests
+void TestRemoveLeaf(){
+	cout << "Testing Remove Leaf..." << endl;
+
+	RedBlackTree rbt = RedBlackTree();
+	rbt.Insert(40);
+	rbt.Insert(52);
+	rbt.Remove(52);
+	assert(rbt.ToPrefixString() == " B40 ");
+	assert(rbt.Size() == 1);
+
+	rbt.Insert(23);
+	rbt.Insert(52);
+	rbt.Remove(52);
+	assert(rbt.ToPrefixString() == " B40  R23 ");
+	rbt.Insert(52);
+	rbt.Insert(15);
+	rbt.Remove(15);
+	assert(rbt.ToPrefixString() == " B40  B23  B52 ");
+	assert(rbt.Size() == 3);
+
+	cout << "PASSED!" << endl << endl;
+}
+
+
+void TestRemoveRootAsOnlyNode(){
+	cout << "Testing Remove Root As Only Node..." << endl;
+
+	RedBlackTree rbt = RedBlackTree(40);
+	rbt.Remove(40);
+	assert(rbt.ToPrefixString() == "");
+	assert(rbt.Size() == 0);
+	assert(!rbt.Contains(40));
+
+	rbt.Insert(10);
+	assert(rbt.ToPrefixString() == " B10 ");
+
+	cout << "PASSED!" << endl << endl;
+}
+
+
+void TestRemoveNodeWithOneChild(){
+	cout << "Testing Remove Node With One Child..." << endl;
+
+	RedBlackTree rbt = RedBlackTree();
+	rbt.Insert(30);
+	rbt.Insert(15);
+	rbt.Insert(45);
+	rbt.Insert(10);
+	rbt.Remove(15);
+	assert(rbt.ToPrefixString() == " B30  B10  B45 ");
+
+	RedBlackTree rbt2 = RedBlackTree();
+	rbt2.Insert(30);
+	rbt2.Insert(15);
+	rbt2.Insert(45);
+	rbt2.Insert(50);
+	rbt2.Remove(45);
+	assert(rbt2.ToPrefixString() == " B30  B15  B50 ");
+
+	// worksheet Q2
+	RedBlackTree rbt3 = RedBlackTree();
+	rbt3.Insert(40);
+	rbt3.Insert(25);
+	rbt3.Insert(52);
+	rbt3.Insert(23);
+	rbt3.Insert(27);
+	rbt3.Insert(26);
+	rbt3.Remove(27);
+	assert(rbt3.ToPrefixString() == " B40  R25  B23  B26  B52 ");
+
+	// video lecture question 3
+	RedBlackTree rbt4 = RedBlackTree();
+	rbt4.Insert(20);
+	rbt4.Insert(4);
+	rbt4.Remove(20);
+	assert(rbt4.ToPrefixString() == " B4 ");
+
+	cout << "PASSED!" << endl << endl;
+}
+
+
+void TestRemoveNodeWithTwoChildren(){
+	cout << "Testing Remove Node With Two Children..." << endl;
+
+	RedBlackTree rbt = RedBlackTree();
+	rbt.Insert(30);
+	rbt.Insert(15);
+	rbt.Insert(45);
+	rbt.Insert(10);
+	rbt.Insert(20);
+	rbt.Remove(15);
+	assert(rbt.ToPrefixString() == " B30  B20  R10  B45 ");
+
+	RedBlackTree rbt2 = RedBlackTree();
+	rbt2.Insert(30);
+	rbt2.Insert(15);
+	rbt2.Insert(45);
+	rbt2.Insert(10);
+	rbt2.Insert(20);
+	rbt2.Insert(40);
+	rbt2.Insert(50);
+	rbt2.Remove(30);
+	assert(rbt2.ToPrefixString() == " B40  B15  R10  R20  B45  R50 ");
+
+	// worksheet Q3
+	RedBlackTree rbt3 = RedBlackTree();
+	rbt3.Insert(25);
+	rbt3.Insert(20);
+	rbt3.Insert(40);
+	rbt3.Insert(10);
+	rbt3.Insert(24);
+	rbt3.Insert(30);
+	rbt3.Insert(60);
+	rbt3.Insert(23);
+	rbt3.Remove(20);
+	assert(rbt3.ToInfixString() == " B10  R23  B24  B25  R30  B40  R60 ");
+
+	cout << "PASSED!" << endl << endl;
+}
+
+
+void TestRemoveDoubleBlack(){
+	cout << "Testing Remove (Double Black Condition)..." << endl;
+
+	// the four cases
+	RedBlackTree ll = RedBlackTree();
+	ll.Insert(20);
+	ll.Insert(10);
+	ll.Insert(30);
+	ll.Insert(5);
+	ll.Remove(30); // LL
+	assert(ll.ToPrefixString() == " B10  B5  B20 ");
+
+	RedBlackTree lr = RedBlackTree();
+	lr.Insert(20);
+	lr.Insert(10);
+	lr.Insert(30);
+	lr.Insert(15);
+	lr.Remove(30); // LR
+	assert(lr.ToPrefixString() == " B15  B10  B20 ");
+
+	RedBlackTree rr = RedBlackTree();
+	rr.Insert(20);
+	rr.Insert(10);
+	rr.Insert(30);
+	rr.Insert(40);
+	rr.Remove(10); // RR
+	assert(rr.ToPrefixString() == " B30  B20  B40 ");
+
+	RedBlackTree rl = RedBlackTree();
+	rl.Insert(20);
+	rl.Insert(10);
+	rl.Insert(30);
+	rl.Insert(25);
+	rl.Remove(10); // RL
+	assert(rl.ToPrefixString() == " B25  B20  B30 ");
+
+	RedBlackTree bc = RedBlackTree();
+	bc.Insert(20);
+	bc.Insert(10);
+	bc.Insert(30);
+	bc.Insert(40);
+	bc.Remove(40);
+	bc.Remove(10);
+	assert(bc.ToPrefixString() == " B20  R30 ");
+
+	// worksheet Q5
+	RedBlackTree red = RedBlackTree();
+	red.Insert(50);
+	red.Insert(30);
+	red.Insert(70);
+	red.Insert(20);
+	red.Insert(40);
+	red.Insert(10);
+	red.Remove(10);
+	assert(red.ToPrefixString() == " B50  R30  B20  B40  B70 ");
+	red.Remove(70);
+	assert(red.ToPrefixString() == " B30  B20  B50  R40 ");
+
+	cout << "PASSED!" << endl << endl;
+}
+
+
+// Special test from the worksheet
+void SpecialTestOne(){
+	cout << "Special Test One From Worksheet..." << endl;
+
+	RedBlackTree *rbt = new RedBlackTree();
+	rbt->Insert(160);
+	rbt->Insert(388);
+	rbt->Insert(434);
+	rbt->Insert(88);
+	rbt->Insert(79);
+	assert(rbt->ToPrefixString() == " B388  B88  R79  R160  B434 ");
+
+	rbt->Remove(160);
+	assert(rbt->ToPrefixString() == " B388  B88  R79  B434 ");
+	rbt->Remove(388);
+	assert(rbt->ToPrefixString() == " B88  B79  B434 ");
+	rbt->Remove(434);
+	assert(rbt->ToPrefixString() == " B88  R79 ");
+	rbt->Remove(88);
+	assert(rbt->ToPrefixString() == " B79 ");
+	rbt->Remove(79);
+	assert(rbt->ToPrefixString() == "");
+	assert(rbt->Size() == 0);
+	delete rbt;
+
+	cout << "PASSED!" << endl << endl;
+}
+
+
+void TestRemoveNotInTree(){
+	cout << "Testing Remove Value Not In Tree..." << endl;
+
+	RedBlackTree rbt = RedBlackTree();
+	bool threw = false;
+	try
+	{
+		rbt.Remove(5);
+	}
+	catch(invalid_argument &e)
+	{
+		threw = true;
+	}
+	assert(threw);
+
+	rbt.Insert(10);
+	rbt.Insert(20);
+	threw = false;
+	try
+	{
+		rbt.Remove(15);
+	}
+	catch(invalid_argument &e)
+	{
+		threw = true;
+	}
+	assert(threw);
+	assert(rbt.Size() == 2);
+	assert(rbt.ToPrefixString() == " B10  R20 ");
+
+	cout << "PASSED!" << endl << endl;
+}
+
+// Test Prof. Novak suggested:
+// insert 20 random values, then remove a random one at a time until the tree is empty 
+// (ChatGPT was used writing this test)
+void TestRemoveRandomUntilEmpty(){
+	cout << "Testing Remove Random Until Empty..." << endl;
+
+	srand(time(nullptr));
+
+	for(int trial = 0; trial < 100; trial++)
+	{
+		RedBlackTree rbt = RedBlackTree();
+
+		int values[20];
+		int count = 0;
+
+		while(count < 20)
+		{
+			int v = rand() % 100;
+
+			if(!rbt.Contains(v))
+			{
+				rbt.Insert(v);
+				values[count] = v;
+				count++;
+			}
+		}
+		assert(rbt.Size() == 20);
+
+		while(count > 0)
+		{
+			int i = rand() % count;
+			int removedValue = values[i];
+
+			rbt.Remove(removedValue);
+
+			values[i] = values[count - 1];
+			count--;
+
+			assert(!rbt.Contains(removedValue));
+			assert(rbt.Size() == (unsigned long long int)count);
+			for(int j = 0; j < count; j++)
+			{
+				assert(rbt.Contains(values[j]));
+			}
+		}
+
+		assert(rbt.Size() == 0);
+		assert(rbt.ToInfixString() == "");
+	}
+
+	cout << "PASSED!" << endl << endl;
+}
+
+
 int main(){
 
 	
@@ -459,6 +761,16 @@ int main(){
 	TestSize();
 
 	TestPrivate();
+
+	// Part 2 Tests
+	TestRemoveLeaf();
+	TestRemoveRootAsOnlyNode();
+	TestRemoveNodeWithOneChild();
+	TestRemoveNodeWithTwoChildren();
+	TestRemoveDoubleBlack();
+	SpecialTestOne();
+	TestRemoveNotInTree();
+	TestRemoveRandomUntilEmpty();
 	
 	cout << "ALL TESTS PASSED!!" << endl;
 	return 0;
@@ -467,7 +779,7 @@ int main(){
 // Sources:
 // ChatGPT was used generating test cases.
 // https://www.cs.usfca.edu/~galles/visualization/RedBlack.html visualizer was used to check the test cases
-// Video lecture and worksheet
+// Video lectures and worksheets
 // ran "leaks --atExit -- ./rbt-tests" to check for memory leaks while writing the code
 
 

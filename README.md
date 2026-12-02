@@ -1,4 +1,4 @@
-# CS3 Assignment 6 – Red Black Tree (Part 1)
+# CS3 Assignment 6 – Red Black Tree (Parts 1 and 2)
 
 ## What is a Binary Search Tree?
 
@@ -35,16 +35,61 @@ A new node is inserted like a normal BST node and colored **red** (adding red ne
   - The node that moved to the top becomes black, and the old grandparent becomes red.
 
 
+### How Remove keeps the tree balanced 
+
+Remove works with two nodes: **D**, the node being deleted, and **R**, its replacement.
+
+**Step 1: the normal BST removal**
+
+| D has… | R is… | What happens |
+|---|---|---|
+| no children | `nullptr` | D is unlinked |
+| one child | that child | the child moves up into D's spot |
+| two children | the **in-order successor** (go right once, then all the way left) | the successor's value is copied into D, and the successor node is removed instead (it has at most one child, so that is always an easy case) |
+
+**Step 2: fix the colors**
+
+- If **D was red**, or **R is red**: make R black and stop. Removing a red node never changes the black-height, and a red R can turn black to replace the black that was lost.
+- If **D and R are both black**: one path is now one black node short. This is a **double black**, fixed by `FixDoubleBlack`.
+
+**FixDoubleBlack** tries to "borrow" a black from the sibling's side:
+
+1. **Double black at the root:** every path is short by the same amount, so the extra black is just dropped.
+2. **Sibling is black:**
+   - **with a red child:** rotate and recolor so that red child turns black and fills in the missing black. Four cases, named by the side of the sibling and then the side of its red child: **LL, LR, RR, RL**. Zig-zags (LR, RL) need two rotations.
+   - **with only black children:** color the sibling red and push the double black up to the parent. A red parent just turns black; a black parent becomes the new double black, and we repeat.
+3. **Sibling is red:** color the parent red and the sibling black, rotate the sibling up, then try again (now the sibling is black).
+
+
 ## What's Implemented
 
 - Constructors: default, with one value, and a deep-copy copy constructor
 - Destructor and assignment operator (each tree owns its own nodes, so there are no leaks or double frees)
 - `Insert(int)` with recoloring and rotations; throws `invalid_argument` on a duplicate value
+- `Remove(int)` using the in-order successor and the double black fix-up; throws `invalid_argument` if the value is not in the tree
 - `Contains(int)`, `GetMin()`, `GetMax()` (the last two throw `invalid_argument` on an empty tree), and `Size()`
 - `ToInfixString()`, `ToPrefixString()`, `ToPostfixString()`, written recursively. Nodes print as `R`/`B` plus the value, for example ` B15  R10  R30 `
-- `PrivateTests()` tests the rotations, the insert fix-up, and checks every red black property on large trees
+- `PrivateTests()` tests the rotations, the insert fix-up, and checks every red black property on large trees and after every random removal
 
-Colors are stored as integers using `#define COLOR_RED 0` and `#define COLOR_BLACK 1` in `RedBlackTree.h`.
+Colors are stored as integers using `#define COLOR_RED 0`, `#define COLOR_BLACK 1`, and `#define COLOR_DOUBLE_BLACK 2` in `RedBlackTree.h`.
+
+
+### The destructor
+
+The destructor calls `DeleteSubtree(root)`, which deletes the left subtree, then the right subtree, then the node itself (postfix order, because after deleting a node its `left` and `right` pointers can't be used anymore). Each node is visited once, so it is **O(n)**. 
+
+A destructor that calls `Remove()` on the root until the tree is empty would also work, but each `Remove()` is O(log n) and rebalances a tree that is about to disappear, so it would be **O(n log n)**.
+
+
+## Speed Test
+
+`SpeedTest.cpp` simulates a user ID system: it inserts 3.7 million IDs, then simulates one day where 5 users leave (5 random `Remove()` calls) and 5 users join (5 random `Insert()` calls). Each call is timed separately with `clock()`.
+
+Results on my MacBook Air (3 runs):
+- Building the 3.7 million node tree: **about 0.56–0.58 seconds**
+- Each `Remove()`: about **1–22 microseconds**, usually 4–16
+- Each `Insert()`: about **0–2 microseconds** (many printed 0, faster than `clock()` can measure)
+
 
 ## Files
 
@@ -52,18 +97,21 @@ Colors are stored as integers using `#define COLOR_RED 0` and `#define COLOR_BLA
 |---|---|
 | `RedBlackTree.h` | `RBTNode` struct, color definitions, class declaration |
 | `RedBlackTree.cpp` | implementation of all methods and `PrivateTests()` |
-| `RedBlackTreeTests.cpp` | provided tests plus my own tests |
+| `RedBlackTreeTests.cpp` | provided tests plus my own tests (Parts 1 and 2) |
 | `RedBlackTreeTestsFirstStep.cpp` | starter tests |
-| `Makefile` | builds both test programs |
+| `SpeedTest.cpp` | 3.7 million ID speed test with timed Remove and Insert |
+| `Makefile` | builds all the test programs and the speed test |
 
 ## Build and Run
 
 ```bash
-make                  # builds rbt-tests-first and rbt-tests
+make                  # builds everything
 ./rbt-tests-first     # starter tests
-./rbt-tests           # full tests
+./rbt-tests           # full tests (Parts 1 and 2)
+./speed-test          # speed test
 make clean            # deletes the compiled programs
 ```
+
 
 ## Checking Memory
 
